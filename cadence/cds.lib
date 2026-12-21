@@ -1,0 +1,10 @@
+SOFTINCLUDE /cad/IC618/share/cdssetup/cds.lib
+
+DEFINE cdsDefTechLib $CDSHOME/tools/dfII/etc/cdsDefTechLib
+DEFINE basic $CDSHOME/tools/dfII/etc/cdslib/basic
+DEFINE analogLib $CDSHOME/tools/dfII/etc/cdslib/artist/analogLib
+DEFINE tsmcN65 $TSMCN65_LIB
+DEFINE avTech /cad/ASSURA41/tools.lnx86/assura/etc/avtech/avTech
+
+; Local project libraries (launch Virtuoso from this folder).
+DEFINE Projects_EE619 ./libraries/Sallen-Key-LPF

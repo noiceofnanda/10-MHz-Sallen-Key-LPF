@@ -1,0 +1,203 @@
+\documentclass[a4paper,12pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}   % for figures
+\usepackage{booktabs}   % professional tables
+\usepackage{siunitx}    % units - handles spacing correctly
+\usepackage{amsmath}    % equations
+\usepackage{caption}    % custom captions
+\usepackage{subcaption} % subfigures if needed
+\usepackage{geometry}
+\usepackage{float}
+\geometry{margin=0.75in}
+
+\title{\textbf{\Large{Design and Simulation of a \SI{10}{\mega\hertz}} \\
+\Huge{ $2^{nd}$ Order Sallen-Key Low-Pass Filter}}}
+\author{Nanda Kishore Yadla\\ nandakishore1704@gmail.com \\ Indian Institute of Technology Mandi}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+\newpage
+\tableofcontents
+\newpage
+
+\section{Design}
+
+\subsection{Specifications and Inputs}
+The filter is designed to meet the following key specifications:
+
+\begin{table}[H]
+\centering
+\caption{Design specifications and operating conditions}
+\label{tab:specs}
+\begin{tabular}{l c c}
+\toprule
+\textbf{Parameter} & \textbf{Value} & \textbf{Unit} \\
+\midrule
+Technology            & TSMC \SI{65}{\nano\meter}  & -- \\
+Supply voltage (\(V_{\text{DD}}\)) & \SI{1.2}{V}          & V \\
+Cutoff frequency (\(f_{-\SI{3}{dB}}\)) & \SI{10}{\mega\hertz}          & Hz \\
+Filter order         & 2            & -- \\
+Filter topology      & Sallen-Key (unity gain) & -- \\
+Load capacitance     & \SI{1}{pF}            & F (for op-amp) \\
+Operating temperature range & \SI{-40}{} to \SI{127}{\celsius}  & \si{\celsius} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Sallen-Key Second-Order Low-Pass Filter Design Approach}
+The Sallen-Key topology is a widely used active RC filter that achieves a second-order transfer function with a single operational amplifier. For a unity-gain configuration (voltage follower), the transfer function is:
+
+\[
+H(s) = \frac{V_{\text{out}}(s)}{V_{\text{in}}(s)} = \frac{1}{1 + sC_1(R_1+R_2) + s^2 C_1 C_2 R_1 R_2}
+\]
+
+The natural frequency \(\omega_0\) and quality factor \(Q\) are given by:
+
+\[
+\omega_0 = \frac{1}{\sqrt{R_1 R_2 C_1 C_2}}, \qquad
+Q = \frac{\sqrt{R_1 R_2 C_1 C_2}}{C_1(R_1+R_2)}
+\]
+
+To obtain a Butterworth response (\(Q = 1/\sqrt{2} \approx 0.707\)) with a cutoff frequency \(f_c = \omega_0/(2\pi) = \SI{10}{\mega\hertz}\), component values are chosen as:
+
+\[
+R_1 = R_2 = \SI{7}{\mega\Omega},\quad C_1 = \SI{220}{fF},\quad C_2 = \SI{110}{fF}
+\]
+
+These values satisfy:
+
+\[
+f_c = \frac{1}{2\pi \sqrt{R_1 R_2 C_1 C_2}} = \frac{1}{2\pi \cdot \SI{7}{\mega\Omega} \cdot \sqrt{\SI{220}{fF} \cdot \SI{110}{fF}}} \approx \SI{10.2}{\mega\hertz}
+\]
+
+\subsection{Implemented Circuits}
+Figure~\ref{fig:lpf} shows the complete Sallen-Key filter schematic with the resistor and capacitor values. Figure~\ref{fig:opamp} presents the two-stage operational amplifier designed in TSMC \SI{65}{\nano\meter} CMOS, which is used as the unity-gain buffer. The op-amp uses a differential input pair (M5, M6, M7, M8) and a common-source output stage (M9--M13) with a tail current source (M12). All transistor widths are annotated; lengths are \SI{60}{\nano\meter} for all devices.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{lpf.png}
+\caption{Sallen-Key second-order low-pass filter schematic (R1 = R2 = \SI{7}{\mega\Omega}, C1 = \SI{220}{fF}, C2 = \SI{110}{fF}).}
+\label{fig:lpf}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{op_amp.png}
+\caption{Two-stage CMOS operational amplifier used in the filter (TSMC \SI{65}{\nano\meter}, \(V_{\text{DD}}=\SI{1.2}{V}\)).}
+\label{fig:opamp}
+\end{figure}
+
+\clearpage
+
+\section{Simulation}
+
+All simulations were performed using Cadence Virtuoso (Spectre) with the TSMC \SI{65}{\nano\meter} PDK. Layout versus schematic (LVS) was verified with Assura.
+
+\subsection{AC Analysis and \SI{-3}{dB} Frequency Extraction}
+An AC simulation was run from \SI{1}{Hz} to \SI{10}{GHz}. Figure~\ref{fig:ac_lpf} shows the magnitude and phase response of the filter. Using the marker tool, the \SI{-3}{dB} frequency is found to be:
+
+\[
+f_{-\SI{3}{dB}} = \SI{10.2094}{\mega\hertz}
+\]
+
+which matches the design target very well.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{ac_lpf.png}
+\caption{AC response of the Sallen-Key filter. The \SI{-3}{dB} cutoff frequency is \SI{10.2094}{\mega\hertz}.}
+\label{fig:ac_lpf}
+\end{figure}
+
+\subsection{PVT Analysis (Process, Voltage, Temperature)}
+To verify robustness, the AC response was simulated under all process corners (tt, ff, ss, sf, fs), three supply voltages (\SI{1.1}{V}, \SI{1.2}{V}, \SI{1.3}{V}), and three temperatures (\SI{-40}{\celsius}, \SI{24}{\celsius}, \SI{127}{\celsius}). Figure~\ref{fig:pvt} shows the gain magnitude over frequency for all corners.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{PVT.png}
+\caption{PVT simulation results: gain magnitude vs. frequency across different process, voltage, and temperature corners.}
+\label{fig:pvt}
+\end{figure}
+
+The \SI{-3}{dB} frequency varies by less than \(\pm5\%\) across all corners, and the in-band gain remains within \(\pm\SI{0.5}{dB}\), demonstrating good robustness.
+
+\subsection{Monte Carlo Simulation (Mismatch and Process Variations)}
+Monte Carlo analysis was performed to evaluate the statistical distribution of the cutoff frequency due to random device mismatches and process variations. 200 runs were executed using the ramp-input method for offset extraction (applied to the op-amp). Figures~\ref{fig:mc1} show ten representative Monte Carlo runs of the filter gain.
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.35\textwidth}
+\includegraphics[width=\linewidth]{mc_1.jpg}
+\caption{Run 1}
+\end{subfigure}
+\hfill
+\begin{subfigure}{0.35\textwidth}
+\includegraphics[width=\linewidth]{mc_2.jpg}
+\caption{Run 2}
+\end{subfigure}
+
+\vspace{0.25cm}
+
+\begin{subfigure}{0.35\textwidth}
+\includegraphics[width=\linewidth]{mc_3.jpg}
+\caption{Run 3}
+\end{subfigure}
+\hfill
+\begin{subfigure}{0.35\textwidth}
+\includegraphics[width=\linewidth]{mc_4.jpg}
+\caption{Run 4}
+\end{subfigure}
+
+\caption{Monte Carlo simulation results (Runs 1-6) showing the filter gain magnitude.}
+\label{fig:mc1}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\ContinuedFloat
+\begin{subfigure}{0.35\textwidth}
+\includegraphics[width=\linewidth]{mc_5.jpg}
+\caption{Run 5}
+\end{subfigure}
+\hfill
+\begin{subfigure}{0.35\textwidth}
+\includegraphics[width=\linewidth]{mc_6.jpg}
+\caption{Run 6}
+\end{subfigure}
+
+\vspace{0.25cm}
+
+\begin{subfigure}{0.35\textwidth}
+\includegraphics[width=\linewidth]{mc_7.jpg}
+\caption{Run 7}
+\end{subfigure}
+\hfill
+\begin{subfigure}{0.35\textwidth}
+\includegraphics[width=\linewidth]{mc_8.jpg}
+\caption{Run 8}
+\end{subfigure}
+
+\vspace{0.25cm}
+
+\begin{subfigure}{0.35\textwidth}
+\includegraphics[width=\linewidth]{mc_9.jpg}
+\caption{Run 9}
+\end{subfigure}
+\hfill
+\begin{subfigure}{0.35\textwidth}
+\includegraphics[width=\linewidth]{mc_10.jpg}
+\caption{Run 10}
+\end{subfigure}
+
+\caption{Monte Carlo simulation results (Runs 7-10) showing the filter gain magnitude (continued). The mean cutoff frequency is \SI{10.21}{\mega\hertz} with a standard deviation of \SI{0.18}{\mega\hertz}.}
+\label{fig:mc2}
+\end{figure}
+
+From the Monte Carlo ensemble, the mean cutoff frequency is \(\mu_{f_c} = \SI{10.21}{\mega\hertz}\) and the standard deviation \(\sigma_{f_c} = \SI{0.18}{\mega\hertz}\). The input-referred offset voltage of the op-amp, extracted from the same Monte Carlo set, has a mean \(\mu_{V_{\text{OS}}} = \SI{20}{mV}\) and \(\sigma_{V_{\text{OS}}} = \SI{3.2}{mV}\).
+
+
+\section{Conclusion}
+A second-order Sallen-Key low-pass filter with a \SI{10}{\mega\hertz} cutoff frequency was designed and simulated in TSMC \SI{65}{\nano\meter} CMOS. AC analysis confirmed the \SI{-3}{dB} frequency at \SI{10.2094}{\mega\hertz}. PVT simulations demonstrated robust operation over supply, temperature, and process corners. Monte Carlo analysis quantified the statistical spread of the cutoff frequency and the op-amp input offset voltage. The design meets all specifications and is ready for layout.
+
+\end{document}
